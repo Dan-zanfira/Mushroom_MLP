@@ -1,0 +1,48 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.neural_network import MLPClassifier
+
+nume_coloane = [
+    "class", "cap-shape", "cap-surface", "cap-color", "bruises", "odor",
+    "gill-attachment", "gill-spacing", "gill-size", "gill-color",
+    "stalk-shape", "stalk-root", "stalk-surface-above-ring",
+    "stalk-surface-below-ring", "stalk-color-above-ring",
+    "stalk-color-below-ring", "veil-type", "veil-color",
+    "ring-number", "ring-type", "spore-print-color",
+    "population", "habitat"
+]
+date = pd.read_csv('agaricus-lepiota.data', names=nume_coloane)
+
+
+y = date["class"].map({'e': 0, 'p': 1})
+X = pd.get_dummies(date.drop("class", axis=1))
+
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)
+
+N = len(X.columns)  # N = 117
+
+
+rate_invatare = [0.1, 0.01]
+arhitecturi = [(N,), (N // 2,), (N, N), (N, N // 2), (N // 2, N // 2), (N // 2, N // 4)]
+
+
+cel_mai_bun_scor = -1
+cea_mai_buna_config = ""
+
+
+for lr in rate_invatare:
+    for strat in arhitecturi:
+        mlp = MLPClassifier(hidden_layer_sizes=strat, learning_rate_init=lr, max_iter=300, random_state=42)
+        mlp.fit(X_train, y_train)
+        acuratete = mlp.score(X_test, y_test)
+
+        print(f"LR: {lr} | Straturi: {strat} -> Scor: {acuratete * 100:.2f}%")
+
+        if acuratete > cel_mai_bun_scor:
+            cel_mai_bun_scor = acuratete
+            cea_mai_buna_config = f"Learning Rate: {lr}, Arhitectură: {strat}"
+
+print(f"Cea mai mare acuratețe obținută: {cel_mai_bun_scor * 100:.2f}%")
+print(f"Configurația câștigătoare: {cea_mai_buna_config}")
+
